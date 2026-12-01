@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "auditkit"
+version = "1.0.0"
+description = "多语言静态代码审计工具：规则匹配 + Python 污点分析 + 依赖漏洞扫描 + SARIF 输出"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "auditkit" }]
+keywords = ["security", "sast", "code-audit", "taint-analysis", "sarif", "owasp"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Security",
+    "Environment :: Console",
+]
+dependencies = []
+
+[project.optional-dependencies]
+yaml = ["pyyaml>=6.0"]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+auditkit = "auditkit.cli:main"
+
+[tool.setuptools]
+packages = ["auditkit", "auditkit.rules", "auditkit.analysis"]
+
+[tool.setuptools.package-data]
+auditkit = ["vulndb.json"]

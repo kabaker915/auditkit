@@ -1,0 +1,128 @@
+auditkit 1.0.0 · 快速开始
+======================================================================
+
+一、三条命令跑起来
+----------------------------------------------------------------------
+  cd auditkit-1.0.0
+  python3 auditkit.py scan examples/vulnerable_demo
+  然后浏览器打开 reports/audit-report.html
+
+  Linux / macOS 用 python3，Windows 用 python（或 py）。
+  零第三方依赖，不需要 pip install 任何东西。
+
+
+二、先自检：确认文件拷全了、跑对了
+----------------------------------------------------------------------
+  python3 auditkit.py scan examples/vulnerable_demo -f json -o ./out -q
+  python3 -c "import json;d=json.load(open('./out/audit-report.json',encoding='utf-8'));print(d['summary']['total'], d['summary']['counts'])"
+
+  正确输出：
+    72 {'critical': 31, 'high': 33, 'medium': 8, 'low': 0, 'info': 0}
+
+  数字对不上 -> 解压不完整或文件缺失，重新解压。
+
+
+三、扫你自己的代码
+----------------------------------------------------------------------
+  把代码拷进虚拟机（共享文件夹 / scp / 拖拽均可），然后：
+
+  python3 auditkit.py scan /path/to/your/project
+
+  常用参数：
+    -s high                 只看严重和高危
+    --exclude "*.min.js"    额外排除，可写多次
+    --no-sca                不查依赖漏洞（无网环境也能跑）
+    -j 8                    并发线程数，大项目调快
+    -f html,md,json,sarif,csv   选报告格式
+    --fail-on high          有高危就返回退出码 1（CI 卡点）
+    --update-baseline       把当前问题写进基线，之后只报新增
+
+  默认已跳过：node_modules / .git / venv / dist / build / target
+
+
+四、报告怎么带走
+----------------------------------------------------------------------
+  reports/audit-report.html    单文件自包含，浏览器直接打开
+                               浏览器里 Ctrl+P 可另存为 PDF
+  reports/audit-report.md      贴进文档、工单、周报
+  reports/audit-report.json    给程序读，含完整字段与指纹
+  reports/audit-report.sarif   GitHub Code Scanning 可直接消费
+  reports/audit-report.csv     导入 Excel 做统计
+
+
+五、环境要求
+----------------------------------------------------------------------
+  Python 3.9 及以上（3.10+ 最稳）
+  查版本：python3 --version
+  Ubuntu/Debian 没装：sudo apt install -y python3
+  Kali / CentOS 一般自带
+
+
+六、常见问题
+----------------------------------------------------------------------
+  1) 终端中文乱码
+     export LANG=zh_CN.UTF-8   （或 en_US.UTF-8）
+
+  2) 输出出现 [1;31m 之类的乱码
+     已自动处理；如仍有，加 --no-color 或 export NO_COLOR=1
+
+  3) bash: ./run.sh: Permission denied
+     bash run.sh   （不要 ./run.sh）
+
+  4) python: command not found
+     用 python3
+
+  5) 报告里路径是绝对路径，换机器后打不开
+     属正常，HTML 内容自包含，路径只是展示用
+
+  6) 扫描很慢
+     大目录加 --exclude 或用 -j 16；单文件解析有 4MB 上限
+
+
+七、目录说明
+----------------------------------------------------------------------
+  auditkit.py                 命令行入口
+  auditkit/                   工具本体
+    cli.py                    参数与终端输出
+    scanner.py                文件遍历、并发、去重
+    rules/builtin.py          83 条内置规则
+    rules/engine.py           规则编译与匹配
+    analysis/taint.py         Python 污点分析
+    sca.py                    依赖漏洞扫描
+    vulndb.json               68 条 CVE 语料
+    reporters.py              5 种报告格式
+  examples/vulnerable_demo/   多语言漏洞靶场（故意写的有洞代码）
+  tests/                      96 个测试
+  reports/                    演示报告（已预生成，可直接看）
+
+
+八、加一条自己的规则（30 秒）
+----------------------------------------------------------------------
+  新建 myrules.json：
+
+  {"rules":[{"id":"TEAM-001","title":"禁止 pickle 反序列化",
+    "severity":"high","cwe":"CWE-502","languages":["python"],
+    "pattern":"pickle\\.loads?\\(",
+    "message":"pickle 处理外部数据等同任意代码执行",
+    "remediation":"改用 json.loads"}]}
+
+  加载：
+    python3 auditkit.py scan . --rules-dir ./
+  校验：
+    python3 auditkit.py rules validate myrules.json
+  看内置规则（照着改）：
+    python3 auditkit.py rules export rules.json
+
+
+九、跑测试（确认工具本身没坏）
+----------------------------------------------------------------------
+  python3 -m unittest discover -s tests
+  期望：Ran 96 tests ... OK
+
+
+十、已知边界（面试被问到时照这个说，不夸大）
+----------------------------------------------------------------------
+  - 污点分析只做 Python，且是过程间近似：不含别名分析与控制流合并
+  - 正则规则不懂语义，动态拼接、反射、框架封装有盲区
+  - 依赖漏洞按「声明版本」评估，不等于实际安装版本
+  - 不覆盖业务逻辑缺陷（越权、支付绕过、竞态），仍需人工审计

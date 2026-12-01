@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: 测试 Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: 单元与端到端测试
+        run: python -m unittest discover -s tests -v
+
+      - name: 扫描示例代码（生成报告，不阻断）
+        run: python auditkit.py scan examples/vulnerable_demo --format json --out reports --no-color -q
+
+      - name: 输出检测结果
+        run: >
+          python -c "import json;d=json.load(open('reports/audit-report.json',encoding='utf-8'));print('发现',d['summary']['total'],d['summary']['counts'])"
+
+  sarif:
+    name: 自扫描并上传 SARIF
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 扫描工具自身
+        run: python auditkit.py scan auditkit --format sarif --out reports --no-color -q || true
+
+      - name: 上传到代码扫描
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        continue-on-error: true
+        with:
+          sarif_file: reports/audit-report.sarif
+          category: auditkit
