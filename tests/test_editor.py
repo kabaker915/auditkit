@@ -9,7 +9,13 @@ import os
 import tempfile
 import unittest
 
-import auditkit_editor as ed
+try:
+    import auditkit_editor as ed
+except Exception:  # noqa: BLE001  某些 Linux 环境没有 tkinter
+    ed = None
+
+if ed is None:  # pragma: no cover - 仅在无 tkinter 的环境触发
+    raise unittest.SkipTest("环境缺少 tkinter，跳过编辑器测试")
 
 
 def _make_tk():
