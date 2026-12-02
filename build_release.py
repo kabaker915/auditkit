@@ -26,6 +26,7 @@ PKG = "auditkit-%s" % VERSION
 TOP_FILES = [
     "auditkit.py",
     "auditkit_gui.py",
+    "auditkit_editor.py",
     "README.md",
     "QUICKSTART.txt",
     "使用说明.txt",

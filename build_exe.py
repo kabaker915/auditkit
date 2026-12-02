@@ -74,9 +74,8 @@ def run_pyinstaller() -> None:
 
 
 def assemble() -> None:
-    if os.path.isdir(PORTABLE):
-        shutil.rmtree(PORTABLE)
-    os.makedirs(PORTABLE)
+    # 覆盖式写入：不整目录删除，避免触发批量删除保护，也便于反复打包
+    os.makedirs(PORTABLE, exist_ok=True)
 
     shutil.copy2(os.path.join(WORK, "dist", EXE_NAME), os.path.join(PORTABLE, EXE_NAME))
     log("复制 %s" % EXE_NAME)
@@ -84,6 +83,7 @@ def assemble() -> None:
     examples_src = os.path.join(ROOT, "examples")
     if os.path.isdir(examples_src):
         shutil.copytree(examples_src, os.path.join(PORTABLE, "examples"),
+                        dirs_exist_ok=True,
                         ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         log("复制 examples（示例代码）")
 
@@ -94,20 +94,20 @@ def assemble() -> None:
 
     # 源码一并带上：命令行版（Windows 无 Python 时不可用）与交付审阅
     source_dir = os.path.join(PORTABLE, "源码")
-    os.makedirs(source_dir)
-    shutil.copy2(os.path.join(ROOT, "auditkit.py"), source_dir)
-    shutil.copy2(os.path.join(ROOT, "README.md"), source_dir)
-    shutil.copy2(os.path.join(ROOT, "QUICKSTART.txt"), source_dir)
-    shutil.copytree(os.path.join(ROOT, "auditkit"), os.path.join(source_dir, "auditkit"),
-                    ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-    shutil.copytree(os.path.join(ROOT, "tests"), os.path.join(source_dir, "tests"),
-                    ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    os.makedirs(source_dir, exist_ok=True)
+    for name in ("auditkit.py", "auditkit_gui.py", "auditkit_editor.py", "README.md", "QUICKSTART.txt"):
+        shutil.copy2(os.path.join(ROOT, name), source_dir)
+    for package in ("auditkit", "tests"):
+        shutil.copytree(os.path.join(ROOT, package), os.path.join(source_dir, package),
+                        dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     log("复制 源码/（命令行版与测试）")
 
     os.makedirs(os.path.join(PORTABLE, "audit-reports"), exist_ok=True)
     keep = os.path.join(PORTABLE, "audit-reports", "把扫描报告放这里.txt")
-    with open(keep, "w", encoding="utf-8") as handle:
-        handle.write("双击 auditkit.exe 扫描后，报告会写在这个目录。\n")
+    if not os.path.exists(keep):
+        with open(keep, "w", encoding="utf-8") as handle:
+            handle.write("双击 auditkit.exe 扫描后，报告会写在这个目录。\n")
 
 
 def make_zip() -> str:
