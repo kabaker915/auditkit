@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CodeProof · 源码安全审计工作台</title>
+<link rel="stylesheet" href="/static/vendor/codemirror/codemirror.min.css">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">CP</div>
+    CodeProof <small>源码安全审计</small>
+  </div>
+  <div class="pathbox">
+    <input id="rootInput" spellcheck="false" placeholder="项目路径，例如 E:\my-project">
+    <button id="browseBtn">浏览…</button>
+    <label class="vendor-toggle" title="跳过 plugins/vendor 目录与超过 200KB 的第三方单文件">
+      <input type="checkbox" id="skipVendor" checked> 跳过第三方库
+    </label>
+    <button id="scanBtn" class="primary">开始扫描</button>
+  </div>
+  <div class="spacer"></div>
+  <div class="actions">
+    <button id="sampleBtn" class="ghost">载入示例</button>
+    <button id="exportHtml" disabled>导出 HTML 报告</button>
+    <button id="exportMd" disabled>导出 Markdown</button>
+  </div>
+</header>
+
+<div class="progressbar" id="progressbar"><div class="bar" id="bar"></div></div>
+<div class="scan-hint" id="scanHint"></div>
+
+<main>
+  <!-- 文件树 -->
+  <aside class="pane sidebar">
+    <div class="pane-head">
+      项目文件 <span class="count" id="fileCount">0</span>
+      <div style="flex:1"></div>
+      <button id="collapseAll" class="ghost" style="font-size:11px;padding:2px 6px">折叠</button>
+    </div>
+    <div class="tree" id="tree">
+      <div class="list-empty">扫描后显示文件</div>
+    </div>
+  </aside>
+
+  <!-- 编辑器 -->
+  <section class="pane editor-pane">
+    <div class="tabbar">
+      <span class="file empty" id="currentFile">未打开文件</span>
+      <span class="dirty" id="dirtyFlag" hidden>未保存</span>
+      <div class="spacer"></div>
+      <button class="btn-save" id="saveBtn" disabled>保存并复扫 Ctrl+S</button>
+    </div>
+    <div class="editor-host">
+      <textarea id="code"></textarea>
+      <div class="empty-state" id="emptyState">
+        <div class="glyph">⌘</div>
+        <h1>选择项目，开始一次静态审计</h1>
+        <p>支持 Python / JavaScript / PHP / Java / Go 与常见配置、密钥文件</p>
+        <div class="steps">
+          <div class="step"><b>① 定位项目</b>输入路径或点“浏览…”</div>
+          <div class="step"><b>② 全量扫描</b>定位可疑代码行</div>
+          <div class="step"><b>③ 就地修改</b>保存后自动复扫</div>
+        </div>
+        <div class="cta">
+          <button class="primary" id="emptyScan">开始扫描</button>
+          <button id="emptySample">打开内置示例项目</button>
+        </div>
+      </div>
+    </div>
+    <div class="statusbar">
+      <span id="statusPos">行 1，列 1</span>
+      <span id="statusLang">—</span>
+      <span style="flex:1"></span>
+      <span id="statusInfo"><span class="dot"></span>就绪</span>
+    </div>
+  </section>
+
+  <!-- 风险清单 -->
+  <aside class="pane issues-pane">
+    <div class="pane-head">
+      风险清单 <span class="count" id="issueCount">0</span>
+      <div style="flex:1"></div>
+      <button id="onlyFile" class="ghost" style="font-size:11px;padding:2px 6px">仅当前文件</button>
+    </div>
+
+    <div class="scorecard" id="scorecard" style="display:none">
+      <div class="score-row">
+        <div class="gauge" id="gauge"><span id="scoreNum">—</span></div>
+        <div class="score-meta">
+          <div class="grade">安全评级 <b id="gradeText">—</b></div>
+          <div class="hint" id="scoreHint">尚未扫描</div>
+        </div>
+      </div>
+      <div class="sev-stats" id="sevStats">
+        <div class="st-critical" data-sev="critical"><b>0</b>严重</div>
+        <div class="st-high" data-sev="high"><b>0</b>高危</div>
+        <div class="st-medium" data-sev="medium"><b>0</b>中危</div>
+        <div class="st-low" data-sev="low"><b>0</b>低危</div>
+      </div>
+    </div>
+
+    <div class="issue-list" id="issueList">
+      <div class="list-empty">扫描后按严重程度排列显示</div>
+    </div>
+  </aside>
+</main>
+
+<!-- 目录选择 -->
+<div class="overlay" id="dirOverlay">
+  <div class="modal">
+    <header>
+      <span>选择项目目录</span>
+      <div style="flex:1"></div>
+      <button class="ghost" id="dirClose">关闭</button>
+    </header>
+    <div class="path" id="dirPath">—</div>
+    <div class="drives" id="dirDrives"></div>
+    <div class="list" id="dirList"></div>
+    <footer>
+      <button id="dirUp">↑ 上一级</button>
+      <button id="dirHome">主目录</button>
+      <div style="flex:1"></div>
+      <button class="primary" id="dirPick">选择此目录</button>
+    </footer>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="/static/vendor/codemirror/codemirror.min.js"></script>
+<script src="/static/vendor/codemirror/mode/xml/xml.min.js"></script>
+<script src="/static/vendor/codemirror/mode/clike/clike.min.js"></script>
+<script src="/static/vendor/codemirror/mode/javascript/javascript.min.js"></script>
+<script src="/static/vendor/codemirror/mode/css/css.min.js"></script>
+<script src="/static/vendor/codemirror/mode/htmlmixed/htmlmixed.min.js"></script>
+<script src="/static/vendor/codemirror/mode/php/php.min.js"></script>
+<script src="/static/vendor/codemirror/mode/python/python.min.js"></script>
+<script src="/static/vendor/codemirror/mode/go/go.min.js"></script>
+<script src="/static/vendor/codemirror/mode/yaml/yaml.min.js"></script>
+<script src="/static/vendor/codemirror/mode/shell/shell.min.js"></script>
+<script src="/static/vendor/codemirror/mode/sql/sql.min.js"></script>
+<script src="/static/vendor/codemirror/mode/markdown/markdown.min.js"></script>
+<script src="/static/vendor/codemirror/mode/properties/properties.min.js"></script>
+<script src="/static/vendor/codemirror/mode/dockerfile/dockerfile.min.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

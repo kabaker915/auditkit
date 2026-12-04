@@ -56,6 +56,7 @@ desktop.ini
 .env.*
 !.env.example
 !examples/vulnerable_demo/.env
+!codeproof/samples/vuln_demo/.env
 
 # ---------- 凭据与证书 ----------
 *.pem

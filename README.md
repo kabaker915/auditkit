@@ -120,6 +120,33 @@ auditkit.exe --selftest    # 结果写入同目录 selftest.txt
 保存（`Ctrl+S`）后自动重扫，标记随之更新：修好的行标记消失，没修干净的行还在。
 标注复用的是扫描器本身，所以编辑器里的标记和报告里的条目永远一致，不存在两套判断标准。
 
+## CodeProof：浏览器工作台（可选组件）
+
+`codeproof/` 是同一套审计思路的另一种交互形态：本地起一个 Flask 服务，浏览器里三栏工作台（文件树 / 代码编辑器 / 风险清单），**改完代码按 Ctrl+S 立刻复扫当前文件**，不用重跑整个项目。
+
+适合「要边看边改」的场景；批量扫描、CI 卡点仍建议用上面的 `auditkit` CLI。
+
+| 对比项 | auditkit（CLI） | CodeProof（工作台） |
+| --- | --- | --- |
+| 依赖 | 零第三方依赖 | 需要 `flask` |
+| 交互 | 命令行 + 静态报告 | 浏览器三栏，点告警跳代码行 |
+| 规则 | 83 条 + SCA + 污点 | 60 条 + Python AST 污点 |
+| 报告 | MD / HTML / JSON / SARIF / CSV | HTML / Markdown |
+| 打包 | exe（绿色版目录） | 单文件 exe + Tkinter 启动面板 |
+| 适用 | 批量、CI、SARIF 接入 | 人工复核、逐条修复 |
+
+启用方式：
+
+```bash
+pip install flask
+cd codeproof
+python app.py          # 浏览器打开 http://127.0.0.1:8420/
+```
+
+或双击打包好的 `CodeProof.exe` —— 先弹启动面板列出将要执行的操作（起服务、只听回环地址、是否开浏览器、是否直接扫某目录），确认后才起服务。设置 `CODEPROOF_NO_GUI=1` 可跳过面板直接起服务，便于脚本调用。
+
+安全边界：服务只绑 `127.0.0.1`，不联网、不上传代码；扫描阶段不修改被审计项目（只有在编辑器里主动保存才写盘）。
+
 ## 命令说明
 
 ```
@@ -252,6 +279,7 @@ auditkit/
 │       ├── taint.py        # 污点分析
 │       └── entropy.py      # 信息熵
 ├── examples/vulnerable_demo/  # 多语言漏洞样例
+├── codeproof/              # 浏览器工作台（Flask + Tkinter，可选组件）
 └── tests/                  # 96 个单元与端到端测试
 ```
 
