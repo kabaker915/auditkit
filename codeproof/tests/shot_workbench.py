@@ -1,10 +1,9 @@
-"""浏览器端截图：打开工作台 -> 自动扫描 newbee-mall -> 截全屏。
+"""浏览器端截图：打开工作台 -> 自动扫描目标目录 -> 截全屏。
 
 用法（需先 pip install playwright && playwright install chromium）：
     python tests/shot_workbench.py <扫描目标> <输出png>
 """
 import os
-import subprocess
 import sys
 import threading
 import time
@@ -15,7 +14,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 
 def main() -> int:
     target = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
-        os.path.dirname(os.path.dirname(HERE)), "auditcase", "newbee-mall-master")
+        os.path.dirname(HERE), "samples", "vuln_demo")
     out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "..", "shots", "workbench.png")
 
     import app as A
