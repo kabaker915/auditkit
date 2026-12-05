@@ -74,8 +74,9 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   align-items: center;
   gap: 14px;
   padding: 0 16px;
-  background: var(--panel);
-  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, #1b2737, #16202e);
+  border-bottom: 1px solid #0e1620;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .04) inset;
   z-index: 20;
 }
 
@@ -87,61 +88,89 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   font-size: 15px;
   letter-spacing: .2px;
   padding-right: 6px;
+  color: #fff;
 }
 
 .brand .logo {
   width: 28px;
   height: 28px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #2f56d3, #6d4bd8);
+  background: linear-gradient(135deg, #3b66e4, #6d4bd8);
   display: grid;
   place-items: center;
   color: #fff;
   font-size: 14px;
   font-weight: 800;
+  box-shadow: 0 2px 8px rgba(59, 102, 228, .35);
 }
 
 .brand small {
   font-weight: 500;
-  color: var(--muted-2);
+  color: #93a6bd;
   font-size: 11px;
-  border-left: 1px solid var(--line);
+  border-left: 1px solid #2e3d50;
   padding-left: 9px;
   margin-left: 2px;
 }
 
 .pathbox {
-  flex: 1;
+  flex: 1 1 auto;
   display: flex;
   align-items: center;
   gap: 8px;
-  max-width: 760px;
+  min-width: 480px;
+  max-width: 900px;
 }
 
-.pathbox input {
+/* 只作用于文本输入框：复选框不能被这条规则撑大 */
+.pathbox input[type="text"] {
   flex: 1;
-  min-width: 120px;
+  min-width: 220px;
   height: 36px;
   padding: 0 12px;
-  border: 1px solid var(--line);
+  border: 1px solid #2e3d50;
   border-radius: 8px;
-  background: var(--panel-2);
+  background: #1e2b3b;
   font: 13px/1 ui-monospace, Consolas, monospace;
-  color: var(--text);
+  color: #e6edf5;
   outline: none;
   transition: .15s;
 }
-.pathbox input:focus { border-color: var(--accent); background: #fff; box-shadow: 0 0 0 3px var(--accent-soft); }
+.pathbox input[type="text"]::placeholder { color: #6b7c92; }
+.pathbox input[type="text"]:focus {
+  border-color: #5b8def; background: #18222f;
+  box-shadow: 0 0 0 3px rgba(91, 141, 239, .22);
+}
 
 .vendor-toggle {
-  display: flex; align-items: center; gap: 5px;
-  font-size: 12px; color: var(--muted); white-space: nowrap;
+  display: flex; align-items: center; gap: 6px;
+  height: 36px; padding: 0 10px;
+  border: 1px solid #2e3d50; border-radius: 8px;
+  font-size: 12px; color: #b8c7d9; white-space: nowrap;
   cursor: pointer; user-select: none;
+  transition: .15s;
 }
-.vendor-toggle input { accent-color: var(--accent); cursor: pointer; }
+.vendor-toggle:hover { border-color: #3f5268; background: #1e2b3b; }
+.vendor-toggle input {
+  flex: 0 0 auto; width: 15px; height: 15px; margin: 0;
+  accent-color: #5b8def; cursor: pointer;
+}
 
-.topbar .spacer { flex: 1; }
-.topbar .actions { display: flex; gap: 8px; }
+/* 顶栏内的次要按钮：深色底上的描边样式 */
+.topbar button {
+  background: #1e2b3b; border-color: #2e3d50; color: #dbe5f0;
+  height: 36px;
+}
+.topbar button:hover { background: #273749; border-color: #3f5268; }
+.topbar button:disabled { opacity: .42; }
+.topbar button.primary {
+  background: #3b66e4; border-color: #3b66e4; color: #fff;
+}
+.topbar button.primary:hover { background: #2f56d3; border-color: #2f56d3; }
+
+/* spacer 不参与抢空间：路径框优先拿到宽度，右侧按钮组贴右 */
+.topbar .spacer { flex: 0 0 0; }
+.topbar .actions { display: flex; gap: 8px; margin-left: auto; }
 
 /* ---------------- 进度条 ---------------- */
 .progressbar {
